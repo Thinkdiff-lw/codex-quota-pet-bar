@@ -1362,15 +1362,21 @@ namespace CodexQuotaBar
         public bool Light;
         public double ScaleFactor = 1.25;
         public Action OnItemInvoked;
+        public Action OnHoverEnter;
         List<ModernMenuItem> items = new List<ModernMenuItem>();
         int hoverIndex = -1;
+
+        protected override bool ShowWithoutActivation { get { return true; } }
+        protected override CreateParams CreateParams { get { var p = base.CreateParams; p.ExStyle |= 0x08000000 | 0x00000080; return p; } }
 
         public ModernSubMenu()
         {
             FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true;
             AutoScaleMode = AutoScaleMode.None; StartPosition = FormStartPosition.Manual;
             DoubleBuffered = true;
+            MouseEnter += delegate { if (OnHoverEnter != null) OnHoverEnter(); };
             MouseMove += delegate(object sender, MouseEventArgs e) {
+                if (OnHoverEnter != null) OnHoverEnter();
                 int next = HitIndex(e.Location);
                 if (next != hoverIndex) { hoverIndex = next; Cursor = next >= 0 ? Cursors.Hand : Cursors.Default; Invalidate(); }
             };
@@ -1419,8 +1425,8 @@ namespace CodexQuotaBar
                 it.Bounds = new RectangleF(pad, y, w - pad * 2, rowH);
                 y += rowH;
             }
-            int x = anchorTopRight.X + 4;
-            if (x + w > workArea.Right) x = Math.Max(workArea.Left, anchorTopLeft.X - w - 4);
+            int x = anchorTopRight.X - 2;
+            if (x + w > workArea.Right) x = Math.Max(workArea.Left, anchorTopLeft.X - w + 2);
             int py = Math.Max(workArea.Top, Math.Min(anchorTopRight.Y, workArea.Bottom - h));
             Bounds = new Rectangle(x, py, w, h);
             using (var shape = BarDesign.Round(new RectangleF(0, 0, w, h), 12 * s)) {
@@ -1477,6 +1483,7 @@ namespace CodexQuotaBar
         public Action OnMenuClosed;
         readonly ModernSubMenu subMenu = new ModernSubMenu();
         readonly System.Windows.Forms.Timer closeGuard = new System.Windows.Forms.Timer { Interval = 90 };
+        readonly System.Windows.Forms.Timer subDelayTimer = new System.Windows.Forms.Timer { Interval = 240 };
         List<ModernMenuItem> items = new List<ModernMenuItem>();
         int hoverIndex = -1;
         int openSubIndex = -1;
@@ -1487,6 +1494,25 @@ namespace CodexQuotaBar
             AutoScaleMode = AutoScaleMode.None; StartPosition = FormStartPosition.Manual;
             DoubleBuffered = true;
             subMenu.OnItemInvoked = delegate { CloseAll(); };
+            subMenu.OnHoverEnter = delegate { subDelayTimer.Stop(); };
+            subDelayTimer.Tick += delegate {
+                subDelayTimer.Stop();
+                if (!Visible) return;
+                if (subMenu.Visible && subMenu.Bounds.Contains(Cursor.Position)) return;
+                if (hoverIndex >= 0 && hoverIndex < items.Count && items[hoverIndex].Children != null && items[hoverIndex].Children.Count > 0) {
+                    if (openSubIndex != hoverIndex) {
+                        openSubIndex = hoverIndex;
+                        var r = items[hoverIndex].Bounds;
+                        var work = Screen.FromPoint(Location).WorkingArea;
+                        subMenu.ShowAt(new Point(Left + (int)r.Right, Top + (int)r.Top - 4), new Point(Left + (int)r.Left, Top + (int)r.Top - 4), work, items[hoverIndex].Children, Light, ScaleFactor);
+                        Invalidate();
+                    }
+                } else if (openSubIndex != -1) {
+                    openSubIndex = -1;
+                    subMenu.Hide();
+                    Invalidate();
+                }
+            };
             closeGuard.Tick += delegate {
                 closeGuard.Stop();
                 if (!Visible) return;
@@ -1499,16 +1525,14 @@ namespace CodexQuotaBar
                 if (next != hoverIndex) {
                     hoverIndex = next;
                     Cursor = (next >= 0 && !items[next].IsSeparator && items[next].SectionHeader == null) ? Cursors.Hand : Cursors.Default;
-                    if (next >= 0 && items[next].Children != null && items[next].Children.Count > 0) {
-                        if (openSubIndex != next) {
-                            openSubIndex = next;
-                            var r = items[next].Bounds;
-                            var work = Screen.FromPoint(Location).WorkingArea;
-                            subMenu.ShowAt(new Point(Left + (int)r.Right, Top + (int)r.Top - 4), new Point(Left + (int)r.Left, Top + (int)r.Top - 4), work, items[next].Children, Light, ScaleFactor);
-                        }
-                    } else if (openSubIndex != -1) {
-                        openSubIndex = -1;
-                        subMenu.Hide();
+                    if (openSubIndex != -1) {
+                        if (next == openSubIndex) subDelayTimer.Stop();
+                        else subDelayTimer.Start();
+                    } else if (next >= 0 && items[next].Children != null && items[next].Children.Count > 0) {
+                        openSubIndex = next;
+                        var r = items[next].Bounds;
+                        var work = Screen.FromPoint(Location).WorkingArea;
+                        subMenu.ShowAt(new Point(Left + (int)r.Right, Top + (int)r.Top - 4), new Point(Left + (int)r.Left, Top + (int)r.Top - 4), work, items[next].Children, Light, ScaleFactor);
                     }
                     Invalidate();
                 }
@@ -1547,7 +1571,7 @@ namespace CodexQuotaBar
 
         public void CloseAll()
         {
-            closeGuard.Stop();
+            closeGuard.Stop(); subDelayTimer.Stop();
             openSubIndex = -1; hoverIndex = -1;
             if (subMenu.Visible) subMenu.Hide();
             if (Visible) Hide();
@@ -1556,7 +1580,7 @@ namespace CodexQuotaBar
 
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
-            closeGuard.Dispose(); subMenu.Close(); subMenu.Dispose();
+            closeGuard.Dispose(); subDelayTimer.Dispose(); subMenu.Close(); subMenu.Dispose();
             base.OnFormClosed(e);
         }
 
