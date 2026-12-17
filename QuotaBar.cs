@@ -262,6 +262,7 @@ namespace CodexQuotaBar
         [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr handle);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr handle, StringBuilder text, int max);
         [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr handle, IntPtr after, int x, int y, int w, int h, uint flags);
+        [DllImport("user32.dll")] public static extern bool DestroyIcon(IntPtr handle);
         [DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr context);
         [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr window);
         [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr window);
@@ -1193,6 +1194,8 @@ namespace CodexQuotaBar
         DateTime reactUntil = DateTime.MinValue;
         string lastPercentKey;
         string lastStageRegionKey;
+        Icon currentTrayIcon;
+        string lastTrayIconKey;
         readonly Dictionary<string, double> lastWindowRemaining = new Dictionary<string, double>();
         readonly Random petRng = new Random();
         readonly PetActor[] pets = new[] {
@@ -1211,7 +1214,7 @@ namespace CodexQuotaBar
             surface = light ? Color.FromArgb(249,249,249) : Color.FromArgb(33,33,33);
             settings.Save();
             menu.OnMenuClosed = delegate { BeginInvoke((Action)delegate { if (!closing) { Track(); Invalidate(); } }); };
-            tray.Icon = SystemIcons.Information; tray.Text = "Codex 额度条：正在连接"; tray.Visible = true;
+            tray.Icon = SystemIcons.Information; tray.Text = "Codex 额度条：正在连接"; tray.Visible = true; UpdateTrayIcon();
             tray.MouseUp += delegate(object sender, MouseEventArgs e) {
                 if (e.Button == MouseButtons.Right) OpenMenu(Cursor.Position);
             };
@@ -1438,6 +1441,46 @@ namespace CodexQuotaBar
             if (error != null) detail += "\n" + error;
             tooltip.SetToolTip(this, detail + "\n左键拖动调整位置；右键设置；每分钟刷新");
             var text = "Codex · " + Display; tray.Text = text.Length > 63 ? text.Substring(0, 63) : text;
+            UpdateTrayIcon();
+        }
+        void UpdateTrayIcon()
+        {
+            var wins = snapshot == null ? new List<QuotaWindow>() : snapshot.Windows(settings.Bucket);
+            var pw = BarDesign.PrimaryPetWindow(wins);
+            double? rem = pw != null ? pw.Remaining : null;
+            int pct = rem.HasValue ? (int)Math.Round(Math.Max(0, Math.Min(100, rem.Value))) : -1;
+            string key = pct + ":" + Stale;
+            if (key == lastTrayIconKey) return;
+            lastTrayIconKey = key;
+            Color accent = Stale
+                ? Color.FromArgb(255, 159, 10)
+                : (pct < 0 ? Color.FromArgb(148, 150, 158) : (pct <= 10 ? Color.FromArgb(255, 69, 58) : (pct <= 25 ? Color.FromArgb(255, 159, 10) : Color.FromArgb(48, 209, 88))));
+            try {
+                using (var bmp = new Bitmap(32, 32))
+                using (var g = Graphics.FromImage(bmp)) {
+                    g.SmoothingMode = SmoothingMode.AntiAlias;
+                    g.Clear(Color.Transparent);
+                    using (var trackPen = new Pen(Color.FromArgb(90, 128, 132, 142), 4.5f)) g.DrawEllipse(trackPen, 4, 4, 24, 24);
+                    if (pct > 0) {
+                        using (var arcPen = new Pen(accent, 4.5f)) {
+                            arcPen.StartCap = arcPen.EndCap = LineCap.Round;
+                            g.DrawArc(arcPen, 4, 4, 24, 24, -90, (float)(pct * 3.6));
+                        }
+                    } else if (pct == 0) {
+                        using (var dotBrush = new SolidBrush(accent)) g.FillEllipse(dotBrush, 11, 11, 10, 10);
+                    }
+                    IntPtr hIcon = bmp.GetHicon();
+                    try {
+                        var cloned = (Icon)Icon.FromHandle(hIcon).Clone();
+                        var prev = currentTrayIcon;
+                        currentTrayIcon = cloned;
+                        tray.Icon = cloned;
+                        if (prev != null) prev.Dispose();
+                    } finally {
+                        Native.DestroyIcon(hIcon);
+                    }
+                }
+            } catch { }
         }
         void Track()
         {
@@ -1619,7 +1662,7 @@ namespace CodexQuotaBar
             Program.LogLifecycle("watcher-stopped");
             closing = true; tracker.Stop(); refresh.Stop(); hoverDelay.Stop(); petTimer.Stop(); tray.Visible = false;
             hoverCard.Close(); hoverCard.Dispose(); hoverDelay.Dispose(); petTimer.Dispose();
-            anchorReader.Dispose(); ReleaseServer(); tracker.Dispose(); refresh.Dispose(); tooltip.Dispose(); tray.Dispose(); menu.Close(); menu.Dispose();
+            anchorReader.Dispose(); ReleaseServer(); tracker.Dispose(); refresh.Dispose(); tooltip.Dispose(); tray.Dispose(); if (currentTrayIcon != null) currentTrayIcon.Dispose(); menu.Close(); menu.Dispose();
             if (Program.DebugState) try { File.WriteAllText(Path.Combine(Program.Root, "runtime-state.json"), Json.Encode(new { running = false }), Encoding.UTF8); } catch { }
             base.OnFormClosed(e);
         }
