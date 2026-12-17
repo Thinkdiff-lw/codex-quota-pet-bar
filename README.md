@@ -1,71 +1,73 @@
-# CodexQuotaBar（Codex 桌面额度条 & 像素桌宠联动）
+# CodexQuotaBar
 
-一款专为 Windows 版 **OpenAI Codex** 打造的轻量级桌面悬浮额度条与像素桌宠挂件（纯 C# WinForms + GDI+，零外部依赖，直接调用 Windows 自带 `.NET Framework` 编译运行）。
+English | [简体中文](README.zh-CN.md)
 
-![像素桌宠与举牌条预览](docs/pet-preview.png)
+A lightweight Windows desktop floating quota bar and pixel-pet widget for **OpenAI Codex** (built with pure C# WinForms + GDI+, zero external dependencies, compiled directly with Windows' built-in `.NET Framework`).
 
----
-
-## 核心特性
-
-- **6 套可切换皮肤**（右键菜单或点击 `...` → **皮肤** 随时切换）：
-  1. **像素桌宠（输入框边缘）**（默认）：`Clawd`、紫猫、蓝鲸三只像素宠物在 Codex 输入框上边缘独立漫步、眨眼、摇尾、打盹；将剩余额度映射为**饥饿度**，定时、额度变化或鼠标悬停/轻点时举牌报数（`75% 饱` / `45%` / `18% 好饿!` / `0% · X开饭`），窗口变窄时自动精简宠物数量避免重叠。
-  2. **像素宠物举牌条**：紧凑单行胶囊，左侧由所选像素宠物举牌报数，右侧展示重置倒计时与重置时刻。
-  3. **双额度与重置点**：将 `5小时额度` 与 `周额度` 及各自重置时间点并排配对展示，窗口变窄时自动三档精简。
-  4. **经典极简 / 苹果胶囊 / 苹果灵动卡片**：保留简洁无边框、圆角胶囊与灵动悬停风格。
-- **举牌宠物主角切换**：支持在右键菜单中切换由 `Clawd`、`紫猫` 或 `蓝鲸` 担任举牌主角；左键轻点宠物会触发开心冒爱心互动。
-- **现代圆角自适应菜单**：自定义大圆角无边框右键菜单，跟随深/浅色外观自动切换，支持矢量图标、当前选中胶囊标签与滑动开关（Toggle Switch）。
-- **悬停详情卡片 & 时间进度刻度线**：鼠标悬停即可展开详情卡片，进度条上带有一条**本周期剩余时间比例竖线**（彩色条比竖线长 = 余量充裕；比竖线短 = 消耗偏快）。
-- **低额度与重置轻提醒**：5 小时或周额度跌破 `20%`、或重置恢复满额（`≥ 99%`）时通过 Windows 系统托盘弹出一次轻提醒（可在菜单中关闭）。
-- **独立位置记忆**：桌宠舞台与工具栏额度条分别记忆拖动位置，切换皮肤互不串位；空白区域支持点击穿透。
+![Pixel Pet & Quota Bar Preview](docs/pet-preview.png)
 
 ---
 
-## 快速开始
+## Features
 
-### 1. 编译生成 `CodexQuotaBar.exe`
-无需安装 Visual Studio 或额外 SDK，使用 Windows 自带 `.NET Framework 4.x` 即可编译：
+- **6 Switchable Skins** (right-click or click `...` → **皮肤 / Skin**):
+  1. **Pixel Desk Pets (`petstage`, default)**: Three pixel mascots (`Clawd`, purple `Cat`, and blue `Whale`) wander independently along the top edge of the Codex input box—blinking, swaying tails, and napping. Remaining quota is mapped to **hunger level**: periodically, on quota changes, or on hover/click, the active mascot holds up a sign (`75% 饱` / `45%` / `18% 好饿!` / `0% · X开饭`). Narrow windows automatically reduce the number of pets to prevent overlap.
+  2. **Pixel Pet Sign Bar (`petbar`)**: Compact single-line pill bar with the chosen pixel mascot holding the percentage sign on the left and reset countdown/time on the right.
+  3. **Dual Quota & Reset Times (`dualreset`)**: Displays both the 5-hour and weekly quotas paired side-by-side with their respective reset timestamps, adapting cleanly to narrow windows.
+  4. **Classic / Apple Pill / Dynamic Island (`classic` / `apple` / `island`)**: Minimalist borderless and rounded pill styles.
+- **Selectable Sign-Holding Mascot**: Switch the sign-holding mascot between `Clawd`, `Cat`, and `Whale` from the context menu; left-click a pet for a brief heart reaction.
+- **Modern Rounded Context Menu**: Custom borderless rounded popup menu that adapts automatically to light/dark themes, featuring vector icons, active status pill badges, and toggle switches.
+- **Hover Details Card & Pace Tick**: Hovering opens a detailed card with a **remaining-time vertical tick mark** on each progress bar (colored bar longer than the tick = plenty of headroom; shorter = burning faster than elapsed time).
+- **Low-Quota & Reset Alerts**: Optional one-shot Windows tray notification when a quota drops below `20%` or resets back to full (`≥ 99%`).
+- **Independent Position Memory**: The desktop pet stage and toolbar bars remember their dragged positions separately; transparent regions are click-through.
+
+---
+
+## Quick Start
+
+### 1. Build `CodexQuotaBar.exe`
+No Visual Studio or extra SDKs required—compile using Windows' built-in `.NET Framework 4.x`:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1
 ```
 
-编译完成后会在当前目录生成 `CodexQuotaBar.exe`（可运行 `.\CodexQuotaBar.exe --self-test` 验证单元测试）。
+This outputs `CodexQuotaBar.exe` in the current directory (run `.\CodexQuotaBar.exe --self-test` to verify built-in unit & rendering checks).
 
-### 2. 启动与退出
-- **启动**：双击 `启动额度条.cmd` 或直接运行 `CodexQuotaBar.exe`。
-- **退出**：右键宠物/额度条/系统托盘图标 → **退出额度条**，或双击 `退出额度条.cmd`。
-
----
-
-## 详细使用说明
-
-### 外观与位置调节
-- **外观切换**：支持「融入 Codex 背景（自动吸取周边底色）」「深色」「浅色」。
-- **拖动位置**：按住左键即可拖动位置；右键 → **恢复默认位置** 可一键重新贴合输入框。
-- **自动跟随显示**：仅在 Codex 窗口位于前台时显示，切到其他软件或最小化时自动隐藏。
-
-### 随 Windows 登录启动
-- 双击 `开启自动跟随.cmd`，或在菜单中打开 **「随 Windows 登录启动」** 开关。
-- 通过当前用户权限的 Windows 任务计划程序（`CodexQuotaBar-<用户SID>`）在登录桌面后静默驻留托盘；Codex 未打开时不弹窗、不读取额度，打开 Codex 后自动现身。
-- 如需关闭，双击 `关闭自动跟随.cmd` 或在菜单中关闭开关即可。
-
-### 常见问题排查
-- **提示“未找到 Codex”或连接失败**：请确认本地 Codex 已登录；若移动了安装目录，可新建 `codex-path.txt` 写入 `codex.exe` 的完整路径。
-- **诊断命令**：
-  - `.\CodexQuotaBar.exe --self-test`：运行内置逻辑与渲染自检（结果写入 `test-result.json`）。
-  - `.\CodexQuotaBar.exe --diagnose`：检测 Codex 连接与窗口状态（结果写入 `diagnostics.json`）。
+### 2. Launch & Exit
+- **Launch**: Double-click `启动额度条.cmd` or run `CodexQuotaBar.exe`.
+- **Exit**: Right-click the pets/bar/system tray icon → **退出额度条**, or double-click `退出额度条.cmd`.
 
 ---
 
-## 隐私与安全说明
+## Usage Guide
 
-- 本工具为独立的 Windows 桌面悬浮窗，不修改 Codex 原程序任何文件。
-- 仅通过本机 Codex 官方 `app-server --stdio` 接口读取额度百分比与重置时间，**不读取聊天内容，不保存密码或 API Token**。
-- 所有本地配置（`settings.json`）与运行日志（`startup.log`）仅保存在本地目录，已被 `.gitignore` 排除。
+### Appearance & Positioning
+- **Theme**: Supports `Auto` (samples surrounding Codex background pixels), `Dark`, and `Light`.
+- **Drag to Reposition**: Hold left-click to drag; right-click → **恢复默认位置** to snap back to the default position.
+- **Auto-Follow**: Shows automatically when Codex is in the foreground and hides when switching to other apps or minimizing.
+
+### Launch at Windows Sign-In
+- Double-click `开启自动跟随.cmd` or toggle **随 Windows 登录启动** in the menu.
+- Registers a per-user Windows Task Scheduler task (`CodexQuotaBar-<SID>`) without requiring admin privileges. It stays idle in the tray when Codex is closed and appears automatically once Codex opens.
+- To disable, double-click `关闭自动跟随.cmd` or toggle it off in the menu.
+
+### Troubleshooting
+- **"Codex not found" or connection failure**: Ensure Codex is signed in locally; if you moved Codex's install location, create `codex-path.txt` containing the full path to `codex.exe`.
+- **Diagnostics**:
+  - `.\CodexQuotaBar.exe --self-test`: Runs built-in parsing and rendering checks (`test-result.json`).
+  - `.\CodexQuotaBar.exe --diagnose`: Checks live Codex connection and window geometry (`diagnostics.json`).
 
 ---
 
-## 致谢
+## Privacy & Security
 
-- 像素宠物造型与点阵风格参考自开源项目 [RMvdesi/obsidian-prism](https://github.com/RMvdesi/obsidian-prism)。
+- Standalone Windows overlay that never modifies Codex application files.
+- Reads quota percentages and reset timestamps only via the local official `codex app-server --stdio` interface—**never reads chat contents, passwords, or API tokens**.
+- All local preferences (`settings.json`) and logs (`startup.log`) stay local and are excluded by `.gitignore`.
+
+---
+
+## Acknowledgements
+
+- Pixel mascot sprites and pixel grammar adapted from [RMvdesi/obsidian-prism](https://github.com/RMvdesi/obsidian-prism).
