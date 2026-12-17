@@ -1,0 +1,20 @@
+# Runtime & personal config / logs (never commit)
+settings.json
+codex-path.txt
+startup.log
+diagnostics.json
+runtime-state.json
+layout-probe.json
+test-result.json
+*.log
+*.flag
+
+# Build & distribution artifacts
+*.exe
+*.zip
+分享版/
+小红书发布素材/
+小红书发布素材-旧版备份/
+codex-quota-bar/
+额度条预览.png
+layout-scale-review.png
